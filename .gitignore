@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+data/
+src/*.bin
+my_solution.py
+local-service.json
+.env*
+.DS_Store
