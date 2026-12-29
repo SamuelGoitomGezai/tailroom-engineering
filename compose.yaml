@@ -1,0 +1,29 @@
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    read_only: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      QUEUE_CAPACITY: "8"
+      BATCH_SIZE: "4"
+      TIMEOUT_MS: "500"
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    depends_on: [api]
+  grafana:
+    image: grafana/grafana:12.3.1
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./ops/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/dashboards:/var/lib/grafana/tailroom:ro
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:?Set a local Grafana password}"
+    depends_on: [prometheus]
