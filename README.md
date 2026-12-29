@@ -1,0 +1,36 @@
+# Tailroom Engineering
+
+[Try the interactive demo](https://tailroom.samuel-goito-0401.chatgpt.site/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
+
+A recommender that returns quickly can still fail most of its callers. Here is a runnable example of how to catch that failure.
+
+| Question | Measured result | Inspect |
+| --- | --- | --- |
+| Does it recover from overload? | 10,234 of 17,280 surge requests rejected, then 3,000 of 3,000 served | [Locust](serving/load.py) · [Results](src/service-run.json) |
+| Is neural retrieval worth it here? | EASE hit 750 of 3,129 hidden items. Extended two-tower hit 554 at median, with 87% less weight memory. | [Training](scripts/challengers.py) · [Results](src/challengers.json) |
+| Are GPU recommendations correct? | 55,296 lists including replays matched CPU top ten in two T4 sessions. | [CUDA](scripts/full_rank.py) · [Results](src/full-rank.json) |
+
+## Run the API experiment
+
+Use Python 3.12. The only model download is the 1 MiB EASE artifact served by the demo. Its digest is verified before use.
+
+```sh
+git clone https://github.com/SamuelGoitomGezai/tailroom-engineering.git
+cd tailroom-engineering
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r serving/checks.txt
+python scripts/fetch_model.py
+python -m pytest -q serving
+python serving/experiment.py
+```
+
+The last command runs a local API and load generator three times. Compare local-service.json with the [recording](src/service-run.json). Exact timing depends on hardware. For a manual request, Docker Compose, Grafana, model training and GPU measurements see the [guide](docs/INFRA.md).
+
+## Scope
+
+This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP test runs locally. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
+
+**Can you reproduce it?** Open an issue with your revision, OS, Python version, commands and aggregate counts. Remove identifiers, files, traces and credentials. If you only have a minute, [try Code traffic at 0.05 and 0.10 ms](https://tailroom.samuel-goito-0401.chatgpt.site/#decision) and [rate the explanation](https://tailroom.samuel-goito-0401.chatgpt.site/#feedback).
+
+Data derived from Chen, D. (2015), [Online Retail](https://doi.org/10.24432/C5BW33), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Processing and limitations are documented in the guide.

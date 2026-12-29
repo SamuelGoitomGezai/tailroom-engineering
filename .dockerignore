@@ -1,0 +1,7 @@
+**
+!serving
+!serving/api.py
+!serving/__init__.py
+!serving/requirements.txt
+!src
+!src/basket.bin
