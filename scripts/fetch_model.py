@@ -6,7 +6,7 @@ from urllib.request import urlopen
 
 target = Path("src/basket.bin")
 with urlopen(
-    "https://tailroom.samuel-goito-0401.chatgpt.site/src/basket.bin", timeout=45
+    "https://samuelgoitomgezai.github.io/tailroom-engineering/src/basket.bin", timeout=45
 ) as r:
     raw = r.read(1052673)
 if (

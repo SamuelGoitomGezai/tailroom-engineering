@@ -1,6 +1,6 @@
 # Tailroom Engineering
 
-[Try the interactive demo](https://tailroom.samuel-goito-0401.chatgpt.site/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
+[Try the interactive demo](https://samuelgoitomgezai.github.io/tailroom-engineering/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
 
 A recommender that returns quickly can still fail most of its callers. Here is a runnable example of how to catch that failure.
 
@@ -35,6 +35,6 @@ With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check 
 
 This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP test runs locally. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
 
-**Can you reproduce it?** Open an issue with your revision, OS, Python version, commands and aggregate counts. Remove identifiers, files, traces and credentials. If you only have a minute, [try Code traffic at 0.05 and 0.10 ms](https://tailroom.samuel-goito-0401.chatgpt.site/#decision) and [rate the explanation](https://tailroom.samuel-goito-0401.chatgpt.site/#feedback).
+**Can you reproduce it?** Open an issue with your revision, OS, Python version, commands and aggregate counts. Remove identifiers, files, traces and credentials. If you only have a minute, [try Code traffic at 0.05 and 0.10 ms](https://samuelgoitomgezai.github.io/tailroom-engineering/#decision) and [rate the explanation](https://samuelgoitomgezai.github.io/tailroom-engineering/#feedback).
 
 Data derived from Chen, D. (2015), [Online Retail](https://doi.org/10.24432/C5BW33), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Processing and limitations are documented in the guide.
