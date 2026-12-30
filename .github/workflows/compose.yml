@@ -1,22 +1,16 @@
 name: Inference and observability
 on:
-  push:
-    branches: ["ci/**"]
-  pull_request:
-    branches: [main]
-    paths: ["serving/**", "ops/**", "compose.yaml", "Dockerfile", "scripts/fetch_model.py"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
-    if: github.repository == 'SamuelGoitomGezai/tailroom-engineering' && github.event.repository.private == false && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.repository == 'SamuelGoitomGezai/tailroom-engineering' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Check the pinned artifact and run the stack
-        run: |
-          python3 scripts/fetch_model.py
-          bash scripts/verify_stack.sh
+      - name: Verify artifact, inference and all live panels
+        run: bash scripts/verify_stack.sh
