@@ -1,6 +1,6 @@
 # Tailroom · inference under pressure
 
-[Interactive lab](https://tailroom.samuel-goito-0401.chatgpt.site/#experiments) · [API](../serving/api.py) · [Experiments](../serving/experiment.py) · [Practice](INTERVIEW.md)
+[Interactive lab](https://samuelgoitomgezai.github.io/tailroom-engineering/#experiments) · [API](../serving/api.py) · [Experiments](../serving/experiment.py) · [Practice](INTERVIEW.md)
 
 **What happens when the queue fills?** Across three local runs the service accepted 7,046 of 17,280 surge requests and rejected the rest immediately at admission. It served all 3,000 subsequent calls. Reporting latency without those 10,234 rejections would hide the main result.
 

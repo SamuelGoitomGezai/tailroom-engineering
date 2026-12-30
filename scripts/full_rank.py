@@ -10,7 +10,7 @@ import urllib.request
 import numpy as np
 import torch
 
-URL = "https://tailroom.samuel-goito-0401.chatgpt.site/src/basket.bin"
+URL = "https://samuelgoitomgezai.github.io/tailroom-engineering/src/basket.bin"
 DIGEST = "9838d2da7c126b45e1c1f93f283bdd958eef9238db710fee07c48b96a18a2548"
 
 
