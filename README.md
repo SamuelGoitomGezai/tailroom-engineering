@@ -27,6 +27,10 @@ python serving/experiment.py
 
 The last command runs a local API and load generator three times. Compare local-service.json with the [recording](src/service-run.json). Exact timing depends on hardware. For a manual request, Docker Compose, Grafana, model training and GPU measurements see the [guide](docs/INFRA.md).
 
+## Verify the monitoring stack
+
+With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check compares 13 ordered responses against a known top ten and verifies that [all four Grafana queries](docs/INFRA.md#reproduce-the-docker-verification) return live data. It runs locally and removes its disposable stack on exit.
+
 ## Scope
 
 This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP test runs locally. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
