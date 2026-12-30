@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tailroom — Recommender systems lab</title>
+    <meta
+      name="description"
+      content="Build a basket, test a trained recommender and compare predicted latency with a live CPU or WebGPU run."
+    />
+    <meta
+      property="og:title"
+      content="Tailroom · Would you ship the adaptive queue?"
+    />
+    <meta
+      property="og:description"
+      content="Inspect 15 paired NVIDIA T4 runs, then test a trained recommender with your own traffic on CPU or WebGPU."
+    />
+    <meta
+      property="og:image"
+      content="https://samuelgoitomgezai.github.io/tailroom-engineering/cover.png?v=3"
+    />
+    <meta
+      property="og:url"
+      content="https://samuelgoitomgezai.github.io/tailroom-engineering/"
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./src/mark.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/model.css" />
+    <link rel="stylesheet" href="./src/rollout.css" />
+    <script type="module" src="./src/study.js"></script>
+    <script type="module" src="./src/app.js"></script>
+    <script type="module" src="./src/race.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="./" class="brand"
+          ><img width="31" height="31" src="./src/mark.svg" alt="" />Tailroom</a
+        >
+        <div class="right">
+          <a class="feedbackLink" href="#trial">Trials</a
+          ><a class="feedbackLink" href="#feedback">Feedback</a
+          ><button id="methods" class="plain">Method</button
+          ><button id="share">Share queue ↗</button>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <div class="eyebrow">
+            <i></i> SAMUEL GOITOM GEZAI &nbsp; / &nbsp; ML SYSTEMS
+          </div>
+          <h1>Which queue would you ship?</h1>
+          <p>
+            I tested three ways to batch recommendations on an NVIDIA T4. See
+            where the simpler queue wins, then try your own traffic.
+          </p>
+        </div>
+        <div class="actions">
+          <a href="#experiments" class="compareLink"
+            >Inspect the API &amp; models ↓</a
+          ><a href="#ownTrial" class="traceJump">Try a sample or your CSV ↓</a
+          ><button id="jump">Tune policy ↓</button
+          ><button id="bench">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <rect x="5" y="5" width="14" height="14" rx="2" />
+              <path
+                d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"
+              /></svg
+            >Run benchmark ↓
+          </button>
+        </div>
+      </div>
+      <section class="panel audit" id="decision" aria-labelledby="pick">
+        <div class="conclusion">
+          <div class="eyebrow">TESLA T4 · PAIRED TRIALS</div>
+          <h2 id="pick" aria-live="polite">Reading the recording…</h2>
+          <p id="whyPick"></p>
+          <div class="scoreline" id="scoreline">
+            <span><b id="fixedWins">–</b> Tuned</span
+            ><span><b id="closeWins">–</b> Too close</span
+            ><span><b id="adaptWins">–</b> Adaptive</span>
+          </div>
+          <label for="workload"
+            >Traffic to evaluate
+            <select id="workload" disabled>
+              <option value="">All five</option>
+              <option>Code</option>
+              <option>Chat</option>
+              <option>Steady</option>
+              <option>Burst</option>
+              <option>Heavy</option>
+            </select></label
+          >
+          <div
+            class="codeChoices"
+            role="group"
+            aria-label="Compare Code traffic at two thresholds"
+          >
+            <span>Try Code</span>
+            <button
+              type="button"
+              data-code-margin="0.05"
+              aria-pressed="false"
+              disabled
+            >
+              0.05 ms
+            </button>
+            <button
+              type="button"
+              data-code-margin="0.10"
+              aria-pressed="false"
+              disabled
+            >
+              0.10 ms
+            </button>
+          </div>
+          <div id="codeStory" hidden>
+            <p id="codeReason" aria-live="polite"></p>
+            <a id="codeReview" href="#feedback"
+              >Did that make sense? Give feedback ↓</a
+            >
+          </div>
+          <label for="margin"
+            >Minimum improvement
+            <output id="cutoff" for="margin">0.10 ms</output></label
+          >
+          <input
+            id="margin"
+            type="range"
+            min="0"
+            max="0.5"
+            step="0.01"
+            value="0.10"
+            disabled
+          />
+          <div class="endpoints">
+            <span>Any gain</span
+            ><button type="button" class="plain" id="resetMargin">
+              Reset all</button
+            ><span>0.50 ms</span>
+          </div>
+        </div>
+        <div class="pairs">
+          <div class="legendPair">
+            <span>← Tuned faster</span><span>Adaptive faster →</span>
+          </div>
+          <div
+            id="pairPlot"
+            role="group"
+            aria-label="Paired latency differences by workload"
+          ></div>
+          <div id="pairDetail" aria-live="polite">
+            Select a dot to inspect a round.
+          </div>
+          <details>
+            <summary>How should I read this?</summary>
+            <p>
+              The p99 is the time by which 99% of requests finish. Each dot is
+              one round of 600 requests per strategy. Subtract adaptive p99 from
+              tuned p99. Positive values favor adaptive. The shaded band marks
+              gains smaller than your threshold. Each round replays the same
+              traffic with a different order.
+            </p>
+            <p>
+              My rule for switching requires a gain at least as large as the
+              threshold in two thirds of rounds on every selected workload, with
+              no increase in late requests on any workload. Exact ties never
+              count. This is a decision rule, not a statistical confidence
+              interval.
+            </p>
+            <p>
+              The fixed queue uses batches of up to eight without waiting. The
+              adaptive queue picks a size for each batch. Code and Chat use
+              accelerated Azure intervals. The other traces are synthetic.
+            </p>
+            <a href="./src/adaptive-t4.json" download="tailroom-adaptive.json"
+              >Raw T4 measurements ↓</a
+            >
+          </details>
+          <a class="compareLink" href="#replay"
+            >Replay Azure traffic on your device ↓</a
+          >
+        </div>
+      </section>
+      <section
+        class="panel evidence"
+        id="experiments"
+        aria-labelledby="labTitle"
+      >
+        <div class="eyebrow">
+          SYSTEMS LAB &nbsp; / &nbsp; RECORDED EXPERIMENTS
+        </div>
+        <h2 id="labTitle">What breaks under load?</h2>
+        <div id="lenses" role="group" aria-label="Choose an experiment">
+          <button type="button" aria-pressed="true">API pressure</button>
+          <button type="button" aria-pressed="false">Model quality</button>
+          <button type="button" aria-pressed="false">GPU ranking</button>
+        </div>
+        <div id="findings" aria-live="polite"><p>Reading measurements…</p></div>
+        <div class="labLinks">
+          <a id="sourceData" download>Measurements ↓</a>
+          <a href="https://github.com/SamuelGoitomGezai/tailroom-engineering"
+            >Run the experiments ↗</a
+          >
+          <a href="#feedback">What should change? ↓</a>
+        </div>
+      </section>
+      <script type="module" src="./src/evidence.js"></script>
+      <section class="panel nvidia" id="nvidia">
+        <div class="strip">
+          <div class="t4summary">
+            <div class="eyebrow">NVIDIA TESLA T4 · RECORDED</div>
+            <h2>The simulation favored grouping. Did CUDA?</h2>
+            <p id="finding" aria-live="polite">Reading six paired trials…</p>
+          </div>
+          <div class="t4stats">
+            <div><span>FIFO · p99</span><b id="fifoT4">—</b> ms</div>
+            <div><span>Grouped · p99</span><b id="groupT4">—</b> ms</div>
+          </div>
+        </div>
+        <details>
+          <summary>Inspect the six pairs &amp; method</summary>
+          <p>
+            Median of six p99 values per policy. Each pair uses the same 1,500
+            synthetic arrivals and trained EASE weights. Queue order alternates.
+            Batch counts are FIFO / grouped.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>FIFO ms</th>
+                <th>Grouped ms</th>
+                <th>Batches</th>
+              </tr>
+            </thead>
+            <tbody id="pairRows"></tbody>
+          </table>
+          <p>
+            Google Colab · Tesla T4 · CUDA 13.0 · PyTorch 2.14.1. Wall time
+            includes Python scheduling, CPU packing, host transfers, CUDA
+            scoring and candidate selection. All 18,000 top scores passed the
+            CPU comparison. Network and warm-up are excluded. One synthetic
+            trace on one runtime cannot predict other hardware or production
+            traffic.
+          </p>
+          <a href="./src/cuda.json" download="tailroom-t4.json"
+            >Download raw NVIDIA results ↓</a
+          >
+        </details>
+      </section>
+      <section class="modelGrid" aria-label="Recommendation model">
+        <article class="panel try">
+          <div class="row">
+            <h2><span class="num">01</span> Build a basket</h2>
+            <button id="shuffle" class="plain">Try another ↻</button>
+          </div>
+          <p>Pick up to four products. Add a suggestion to rerank the list.</p>
+          <div id="picks"></div>
+          <label class="sr" for="catalog">Add an item</label>
+          <select id="catalog" disabled>
+            <option>Loading the trained model…</option>
+          </select>
+          <div class="row sub">
+            <span>TOP SUGGESTIONS</span><span id="scored"></span>
+          </div>
+          <div id="suggest" aria-live="polite"></div>
+        </article>
+        <article class="panel quality">
+          <div class="row">
+            <h2>Hidden item in the top 10</h2>
+            <button id="card" class="plain">Model card ↗</button>
+          </div>
+          <p>One item hidden per qualifying basket from Nov–Dec 2011.</p>
+          <div id="bars"></div>
+          <div class="row outcome">
+            <span id="gain"></span><span id="count"></span>
+          </div>
+          <p class="credit">
+            Adapted from D. Chen,
+            <a href="https://doi.org/10.24432/C5BW33">UCI Online Retail</a> ·
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          </p>
+        </article>
+      </section>
+      <section class="panel machine" id="device">
+        <div class="row machineTop">
+          <div>
+            <h2><span class="num">02</span> Browser benchmark</h2>
+            <p>
+              Local CPU or WebGPU · 1,500 requests · 2.2× spike · max 8 per
+              batch · 2 ms hold · 10 ms budget
+            </p>
+          </div>
+          <div class="actions">
+            <button id="cpu">Run CPU</button
+            ><button id="gpu">Run WebGPU</button>
+          </div>
+        </div>
+        <div class="row deviceRow">
+          <div id="switch">
+            <button id="showCPU" aria-pressed="true">CPU</button
+            ><button id="showWebGPU" aria-pressed="false">WebGPU</button>
+          </div>
+          <span id="source"></span>
+        </div>
+        <div id="compare"></div>
+        <div id="progress" role="status"></div>
+        <div class="row compareFoot">
+          <button class="plain" id="how">How we measured ↗</button>
+          <div class="actions">
+            <button id="saveDevice" class="plain">Raw data ↓</button
+            ><button id="applyDevice">Apply timing to simulator ↓</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel nvidia" id="trial">
+        <div id="replay" class="traceOption">
+          <label
+            ><input type="checkbox" id="azure" /> Replay Azure arrivals</label
+          ><span>28,185 recorded requests · 2 traces</span>
+        </div>
+        <details id="ownTrial">
+          <summary>Test your own CSV · stays on this device</summary>
+          <p>
+            Choose a file with 1,200–10,000 sorted requests. Use the header
+            <code>arrival_ms,candidates</code> and counts of 8, 32 or 128. No
+            identifiers. The model uses generated product IDs.
+          </p>
+          <p>
+            The first half selects a fixed queue from 41 options. The second
+            half starts empty and runs six times in all six policy orders. Long
+            intervals are compressed using a factor fixed from the first half.
+            Timings include queueing and local scoring.
+          </p>
+          <div class="fileActions">
+            <label class="filePick"
+              >Choose CSV<input type="file" id="ownFile" accept=".csv"
+            /></label>
+            <button id="useShift">Try a traffic shift</button>
+            <button id="clearTrace" hidden>Clear file</button>
+          </div>
+          <p id="traceNote" role="status"></p>
+        </details>
+        <div class="strip">
+          <div class="t4summary">
+            <div class="eyebrow" id="trialLabel">
+              ON THIS DEVICE · NEW TRAFFIC
+            </div>
+            <h2>Can an adaptive queue beat a tuned one?</h2>
+            <p>
+              Calibrate 41 fixed policies. Race the best against FIFO and a
+              scheduler that changes each batch as requests arrive.
+            </p>
+          </div>
+          <div class="actions">
+            <button id="raceCPU">Test CPU</button
+            ><button id="raceGPU">Test WebGPU</button
+            ><button id="halt" hidden>Stop</button>
+          </div>
+        </div>
+        <aside id="adaptiveStudy" aria-label="Recorded adaptive NVIDIA results">
+          <div class="eyebrow">RECORDED · NVIDIA TESLA T4</div>
+          <p id="adaptiveFinding" aria-live="polite">
+            Reading the adaptive trial…
+          </p>
+          <details hidden id="adaptiveDetails">
+            <summary>See all five workloads and raw data</summary>
+            <p>
+              Median p99 in milliseconds across three rotations. Lower is
+              better. The last column counts rounds where adaptive beat tuned,
+              including tiny differences.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Trace</th>
+                  <th>FIFO</th>
+                  <th>Tuned</th>
+                  <th>Adaptive</th>
+                  <th>Wins</th>
+                </tr>
+              </thead>
+              <tbody id="adaptiveRows"></tbody>
+            </table>
+            <p>
+              Code and Chat use the final 600 arrivals from each Azure trace at
+              1,000× speed with proxy sizes. Steady, Burst and Heavy are
+              synthetic. The fixed policy selected from 41 options was FIFO with
+              a cap of eight and no hold. The baseline holds for up to 2 ms.
+            </p>
+            <p>
+              All 27,000 top scores matched NumPy within tolerance. No requests
+              missed the 10 ms deadline. Timing includes Python scheduling,
+              transfers, CUDA scoring and readback. One Colab session with three
+              rounds cannot establish a reliable speedup. The buttons above run
+              a separate test on your device.
+            </p>
+            <a href="./src/adaptive-t4.json" download="tailroom-adaptive.json"
+              >Download adaptive T4 data ↓</a
+            >
+          </details>
+        </aside>
+        <div id="aboutTrace" hidden>
+          <p>
+            Real arrival times from Azure code and chat services. Tailroom maps
+            context lengths to 8, 32 or 128 candidates. These are not Tailroom
+            visitors or actual recommendation requests.
+          </p>
+          <p>
+            First we simulate each full trace at its original pace. Then your
+            device scores the final 600 requests from each trace at 1,000× speed
+            to stress the queue. Only the measured runs decide the winner.
+          </p>
+          <details>
+            <summary>Source and transformation</summary>
+            <p>
+              <a
+                href="https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md"
+                >Azure Public Dataset</a
+              >
+              · Patel et al., Splitwise, ISCA 2024 ·
+              <a href="https://creativecommons.org/licenses/by/4.0/"
+                >CC BY 4.0</a
+              >. Interarrival intervals preserved in 100 ns ticks. Up to 512
+              context tokens → 8 candidates, up to 2,048 → 32, otherwise 128.
+              Output lengths omitted.
+              <a href="./src/azure.json" download>Get adapted traces ↓</a>
+            </p>
+          </details>
+        </div>
+        <p id="raceStatus" role="status">
+          Three workloads · 27 runs · stays in your browser
+        </p>
+        <div id="raceResult" hidden>
+          <p class="eyebrow" id="measured"></p>
+          <table>
+            <thead>
+              <tr id="headings">
+                <th>p99</th>
+                <th>Steady</th>
+                <th>Spike</th>
+                <th>Large</th>
+                <th>Late</th>
+              </tr>
+            </thead>
+            <tbody id="raceTable"></tbody>
+          </table>
+          <p id="fixedPolicy"></p>
+          <div id="liveVerdict" aria-live="polite"></div>
+          <div id="gap"></div>
+          <details id="modeled" hidden>
+            <summary>Original pace · simulated p99</summary>
+            <p>
+              Modeled from this device’s calibration. These traces average only
+              a few arrivals per second, leaving little opportunity for
+              batching.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>ms</th>
+                  <th>Code · 8,819</th>
+                  <th>Chat · 19,366</th>
+                </tr>
+              </thead>
+              <tbody id="native"></tbody>
+            </table>
+          </details>
+          <button id="exportRace">Export trials ↓</button>
+          <a id="quickReview" href="#feedback"
+            >Was the comparison useful? Give feedback →</a
+          >
+        </div>
+        <details>
+          <summary>How does it decide?</summary>
+          <p>
+            Calibration uses separate traffic seeds. The fixed policy minimizes
+            misses, then worst p99. The adaptive scheduler always serves the
+            oldest request, testing mixed or same-size batches up to 16. It
+            minimizes predicted deadline overrun first and service time per
+            request second.
+          </p>
+          <p>
+            Synthetic workloads use unseen seeds at 1,900, 3,800 and 5,200
+            requests/s. Each runs three times with rotating order. Fewer misses
+            over 10 ms wins, then lower worst median p99. A gap below 0.1 ms
+            with equal misses is inconclusive. This is an exploratory
+            comparison, independent of the recorded NVIDIA results.
+          </p>
+        </details>
+      </section>
+      <section class="panel opinions" id="feedback">
+        <h2>What did you learn from the comparison?</h2>
+        <p id="helpPrompt">What would make this result easier to use?</p>
+        <p>
+          Help improve Tailroom. Three choices, no sign-in. Only your
+          selections, a random receipt ID and the day are saved. Your timings
+          and files stay on your device.
+        </p>
+        <form id="studyForm">
+          <fieldset>
+            <legend>Which test did you try?</legend>
+            <label
+              ><input required type="radio" name="run" value="cpu" /> CPU</label
+            >
+            <label
+              ><input type="radio" name="run" value="webgpu" /> WebGPU</label
+            >
+            <label><input type="radio" name="run" value="both" /> Both</label>
+            <label
+              ><input type="radio" name="run" value="reference" /> Recorded
+              results only</label
+            >
+            <label
+              ><input type="radio" name="run" value="failed" /> Couldn’t run
+              it</label
+            >
+          </fieldset>
+          <div class="responseGrid">
+            <label
+              >Could you explain the result?<select name="clarity" required>
+                <option value="">Choose one</option>
+                <option value="clear">Yes</option>
+                <option value="partial">Partly</option>
+                <option value="unclear">No</option>
+                <option value="blocked">I was blocked</option>
+              </select></label
+            >
+            <label
+              >What should I improve first?<select name="focus" required>
+                <option value="">Choose one</option>
+                <option value="basket">Product suggestions</option>
+                <option value="timing">Timing &amp; trace explanations</option>
+                <option value="queues">Queue controls</option>
+                <option value="gpu">GPU support</option>
+                <option value="mobile">Mobile layout</option>
+                <option value="nothing">Nothing for now</option>
+              </select></label
+            >
+            <button id="sendOpinion" type="submit">Send feedback</button>
+          </div>
+        </form>
+        <p id="reply" role="status"></p>
+      </section>
+      <div class="row sandbox" id="sim">
+        <div>
+          <h2><span class="num">03</span> Tune the queue</h2>
+          <p id="activeProfile">
+            Original synthetic cost model · adjust the workload below
+          </p>
+        </div>
+        <button id="clear" hidden>Restore synthetic timing</button>
+      </div>
+      <section class="lab">
+        <aside class="panel">
+          <div class="row">
+            <h2>Workload</h2>
+            <button id="reset" class="plain">↺ Reset</button>
+          </div>
+          <label class="sr" for="scenario">Traffic pattern</label
+          ><select id="scenario">
+            <option value="burst">Launch spike · 2.2×</option>
+            <option value="steady">Steady traffic</option>
+            <option value="heavy">Large candidate sets</option>
+          </select>
+          <div class="row">
+            <label for="rate">Base requests / s</label
+            ><output id="rateOut"></output>
+          </div>
+          <input
+            id="rate"
+            type="range"
+            min="400"
+            max="6400"
+            step="100"
+            value="3600"
+          />
+          <div class="row">
+            <label for="deadline">Latency budget</label
+            ><output id="deadlineOut"></output>
+          </div>
+          <input id="deadline" type="range" min="1" max="40" value="10" />
+          <div class="row split">
+            <h2>Your policy</h2>
+            <span id="policyTag">MANUAL</span>
+          </div>
+          <label for="grouped">Queue strategy</label
+          ><select id="grouped">
+            <option value="yes">Group by size</option>
+            <option value="no">First in, first out</option>
+          </select>
+          <div class="row">
+            <label for="cap">Max batch</label><output id="capOut"></output>
+          </div>
+          <input id="cap" type="range" min="0" max="4" value="3" />
+          <div class="row">
+            <label for="wait">Max hold</label><output id="waitOut"></output>
+          </div>
+          <input id="wait" type="range" min="0" max="4" value="3" />
+          <button id="tune" class="primary">
+            Auto-tune 41 policies <span>→</span>
+          </button>
+          <small id="tuneNote"
+            >Tunes on the first half. Scores on the second.</small
+          >
+        </aside>
+        <div class="results">
+          <div class="panel plot">
+            <div class="row top">
+              <h2>Latency replay</h2>
+              <span id="badge"></span>
+            </div>
+            <div class="meta" id="meta"></div>
+            <div class="metrics" aria-live="polite" id="metrics"></div>
+            <div class="legend">
+              <span class="fifo">FIFO baseline</span
+              ><span class="mine">Your policy</span
+              ><span class="limit" id="limit"></span>
+            </div>
+            <div id="chart">
+              <canvas
+                tabindex="0"
+                aria-label="Peak response time by request window. Use arrow keys to inspect a window."
+              ></canvas>
+              <div id="tip" hidden></div>
+            </div>
+            <div class="footnote" id="chartNote"></div>
+          </div>
+          <div class="panel detail">
+            <div class="row">
+              <h2>Inside the queue</h2>
+              <button class="plain" id="inspect">
+                Inspect worst request ↗
+              </button>
+            </div>
+            <div id="explain"></div>
+            <button class="plain" id="evidence">
+              See results across 60 simulations ↗
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="panel tools">
+        <div>
+          <h2>Replay your own trace</h2>
+          <p>
+            Import anonymous arrival times and candidate counts. Processing
+            stays in this tab.
+          </p>
+        </div>
+        <div class="right">
+          <button id="import">Import CSV</button
+          ><button id="export">Export run ↓</button>
+        </div>
+      </section>
+      <footer>
+        <span
+          >Tailroom &nbsp; / &nbsp; Built by
+          <a href="https://github.com/SamuelGoitomGezai"
+            >SamuelGoitomGezai ↗</a
+          ></span
+        ><span>Local inference · No login</span>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog">
+        <button aria-label="Close" class="close">×</button>
+      </form>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
