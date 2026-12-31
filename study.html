@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which requests did we miss? · Tailroom</title>
+<meta name="description" content="An open-loop test of an ML recommendation service, including its failed pilot, recovery probes, GPU timings and model checks.">
+<meta property="og:title" content="Tailroom · Which requests did we miss?">
+<meta property="og:image" content="https://samuelgoitomgezai.github.io/tailroom-engineering/cover.png">
+<link rel="icon" href="./src/mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0e1317;color:#f2f5f6;font:17px/1.58 system-ui;max-width:1000px;padding:0 5% 5rem}a{color:#bcf691;text-underline-offset:4px}nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{padding:28px 0;margin-bottom:45px;border-bottom:1px solid #314046}nav a{font-weight:650;text-decoration:none}nav img{vertical-align:middle;margin-right:10px}h1,h2{line-height:1.06;letter-spacing:-.04em;text-wrap:balance}h1{font-size:clamp(42px,7vw,76px);margin:14px 0}h2{font-size:clamp(26px,4vw,38px);margin:12px 0 20px}p{color:#c5cfd3;max-width:72ch}small,.k{color:#b6f788;font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}.plot{background:#172128;border:1px solid #34464e;border-radius:18px;padding:clamp(17px,3vw,32px);margin:28px 0}.plot p,footer,details{font-size:15px}.figure{font:700 clamp(37px,6vw,58px)/1.35 system-ui;letter-spacing:-.04em;color:#c0fa95;font-variant-numeric:tabular-nums}button{background:#0e1317;color:white;border:1px solid #476067;padding:10px 13px;border-radius:7px;font:bold 15px system-ui;cursor:pointer}button[aria-pressed=true]{background:#b6f788;color:#142018}button:focus-visible{outline:3px solid white;outline-offset:3px}.bar{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:16px 0}.bar span{background:var(--ink)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.stats div{border-top:3px solid var(--ink);padding-top:8px;color:#becdd3;font-size:14px}.stats b{color:white;display:block;font-size:24px;font-variant-numeric:tabular-nums}section{border-top:1px solid #314046;padding:32px 0 20px}code{color:#def8ff;font-size:.92em;overflow-wrap:anywhere}summary{cursor:pointer;color:#b6f788;margin:16px 0}table{width:100%;font-size:15px;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;border-bottom:1px solid #35434b;padding:9px 3px}td:first-child,th:first-child{text-align:left}footer{margin-top:28px;color:#bac5cc}.rule{border-left:3px solid #b6f788;padding-left:18px} @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}nav{margin-bottom:20px}body{font-size:16px}table{font-size:13px}}
+</style>
+<nav><a href="./"><img src="src/mark.svg" width="26" alt="">Tailroom</a><a href="#reproduce">Reproduce ↓</a></nav>
+<main>
+<small>Field notes &nbsp; / &nbsp; Samuel Goitom Gezai</small>
+<h1>Which requests did we miss?</h1>
+<p>Of 14,400 scheduled recommendations, 573 were rejected and another 201 arrived late. A chart of successful response times alone would hide the first group.</p>
+<div class="plot">
+<div class="line"><span class="k">Replay duration</span><div role="group" aria-label="Replay duration">
+<button data-i="0" aria-pressed="false">2 s</button>
+<button data-i="1" aria-pressed="true">20 s</button>
+<button data-i="2" aria-pressed="false">60 s</button></div></div>
+<div aria-live="polite">
+<div class="figure" id="rate">94.63%</div>correct within 10 ms of scheduled arrival
+<div id="bar" class="bar" aria-hidden="true"></div><div class="stats" id="stats"></div>
+<p id="note">The same 4,800 arrival gaps were replayed three times at each duration.</p>
+</div>
+<noscript>20 s · 13,626 on time, 201 late, 573 rejected, zero client drops.</noscript>
+</div>
+<section><small>01 &nbsp; / &nbsp; Workload</small><h2>One basket in, ten products out</h2>
+<p>Each request sends one to four product IDs to a local HTTP service. A single worker takes up to four baskets at once. It waits up to 2 ms to fill a batch. Eight more requests can wait in the queue. A full queue returns HTTP 429.</p>
+<p>The trained EASE model runs on CPU. It sums the relevant rows of a weight matrix, excludes products already seen and returns ten ranked IDs. No model training happens during the request.</p>
+<details><summary>Inspect a real input and output</summary>
+<code>POST /v1/recommend<br>{"seen":[2,10,11]}<br><br>HTTP 200<br>{"top10":[19,8,17,4,3,22,23,27,30,0]}</code></details>
+</section>
+<section><small>02 &nbsp; / &nbsp; A failed pilot</small><h2>The first bottleneck was my client</h2>
+<p>In my original test, each response triggered the next request. Fast rejections could amplify the traffic. I replaced that loop with predetermined arrival times derived from Azure Code traffic and used synthetic baskets.</p>
+<p>The two-second replay overran the client’s 128-request limit. It dropped 1,981 requests before they reached the service. I kept that run and stretched the same pattern to 20 and 60 seconds. The timing still varied across runs.</p>
+<table><thead><tr><th>20 s run</th><th>Sent late¹</th><th>HTTP p99</th><th>From plan²</th></tr></thead><tbody>
+<tr><td>107</td><td>2.71 ms</td><td>9.02 ms</td><td>11.66 ms</td></tr>
+<tr><td>108</td><td>10.85 ms</td><td>29.60 ms</td><td>36.89 ms</td></tr>
+<tr><td>109</td><td>1.87 ms</td><td>6.20 ms</td><td>7.24 ms</td></tr>
+</tbody></table>
+<p>¹ p99 launch delay. ² p99 for successful responses measured from scheduled arrival. Percentiles do not add. Client and server shared a machine. In run 108 the launch delay alone exceeded the 10 ms budget at p99.</p>
+</section>
+<section><small>03 &nbsp; / &nbsp; Recovery</small><h2>Would one regular shopper notice?</h2>
+<p>In a separate experiment, I sent the same basket every 50 ms through the same queue. Of those probes, 120/120 before load, 1,193/1,200 during load and 180/180 after load returned a correct result within 10 ms. Two probes were rejected.</p>
+<p class="rule">All three runs passed the earliest possible recovery check at 1.5 seconds. The rule requires three consecutive clean half-second windows and no later miss during observation. It cannot tell us exactly when the queue drained.</p>
+<p>A sparse probe can miss short bursts. This measures an application on loopback. It cannot establish internet responsiveness or user satisfaction.</p>
+</section>
+<section><small>04 &nbsp; / &nbsp; NVIDIA Tesla T4</small><h2>A faster clock starts later</h2>
+<p>With 32 baskets already packed into a batch, I timed 12,288 batches on one T4. All 393,216 ordered top-ten lists matched the CPU. The timer includes data transfer, ranking and return to CPU. It excludes arrival, queueing and HTTP.</p>
+<div class="plot"><small>Batch p99 &nbsp; / &nbsp; 1,024 products</small><div class="figure">0.440 ms</div>95% block bootstrap interval &nbsp; 0.410–0.457 ms<p>2,000 resamples of 24 blocks within one allocation. Variation across GPUs is still unknown.</p></div>
+</section>
+<section><small>05 &nbsp; / &nbsp; Model quality</small><h2>Fast answers can still be wrong</h2>
+<p>I tracked basket size and product popularity in windows of 256 valid requests. None of 20 historical windows triggered the alert. Two windows of a single rare product did. The first normal window cleared it.</p>
+<p>The monitor cannot see products removed before inference. In the held-out retail data, 438 of 3,567 baskets fell outside the evaluation. EASE found the hidden item in 750 of 3,129 eligible baskets. That leaves real customer usefulness untested.</p>
+</section>
+<section id="reproduce"><small>06 &nbsp; / &nbsp; Decision</small><h2>Keep FIFO for now</h2>
+<p>The T4 result gives no reason to change how requests enter the queue. My next test would isolate the load generator, set an acceptable launch delay before measuring and compare queues on identical traffic.</p>
+<a id="source" href="https://github.com/SamuelGoitomGezai/tailroom-engineering/blob/2f44ec8d458f87900f32a5495a56db109e0a54d7/docs/AUDIT.md">Read the protocol, code and raw results ↗</a>
+</section></main>
+<footer><a href="./#decision">Try the queue experiment →</a><span>Local measurements · No live user traffic</span></footer>
+<footer><span>Adapted from <a href="https://doi.org/10.24432/C5BW33">UCI Online Retail, D. Chen</a> and <a href="https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md">Azure Public Dataset, Patel et al.</a> · filtered baskets and scaled timings · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></footer>
+<script>
+const runs=[
+[[2727,1059,8633,1981],"Failed pilot. The generator could not send every scheduled request."],
+[[13626,201,573,0],"Every request was sent. Timing varied even with a fixed arrival pattern."],
+[[14122,190,88,0],"Lower arrival rate. One run still had 29.77 ms of client launch delay at p99."]];
+const buttons=document.querySelectorAll("button[data-i]");
+function show(i){
+ const [counts,caption]=runs[i], total=counts.reduce((a,b)=>a+b,0);
+ const colors=["#b6f788","#ffd589","#fa937d","#97a6bd"],labels=["On time","Late","Rejected","Unsent"];
+ buttons.forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===i)));
+ document.getElementById("rate").textContent=(counts[0]*100/total).toFixed(2)+"%";
+ document.getElementById("note").textContent=caption+" Three runs, 14,400 planned arrivals.";
+ document.getElementById("bar").innerHTML=counts.map((n,k)=>'<span style="--ink:'+colors[k]+';width:'+n*100/total+'%"></span>').join("");
+ document.getElementById("stats").innerHTML=counts.map((n,k)=>'<div style="--ink:'+colors[k]+'">'+labels[k]+'<b>'+n.toLocaleString('en-US')+'</b></div>').join("");
+}
+buttons.forEach(b=>b.addEventListener("click",()=>show(+b.dataset.i)));
+show(1);
+</script>
+</html>
