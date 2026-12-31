@@ -2,7 +2,7 @@
 
 [Try the interactive demo](https://samuelgoitomgezai.github.io/tailroom-engineering/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
 
-[Case study · What counts as a successful recommendation?](docs/AUDIT.md)
+[Case study · What counts as a successful recommendation?](docs/AUDIT.md) · [Network experiment · Can a faster median hide more missed deadlines?](docs/NETWORK.md)
 
 A fast response can hide rejected work. In a 20-second replay repeated three times, 13,626 of 14,400 scheduled recommendations were correct and on time. The original two-second pilot dropped 1,981 requests at the client. Both recordings are included.
 
@@ -37,7 +37,7 @@ With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check 
 
 ## Scope
 
-This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP test runs locally. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
+This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP tests run on loopback or an isolated virtual link. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
 
 **Can you reproduce it?** Open an issue with your revision, OS, Python version, commands and aggregate counts. Remove identifiers, files, traces and credentials. If you only have a minute, [try Code traffic at 0.05 and 0.10 ms](https://samuelgoitomgezai.github.io/tailroom-engineering/#decision) and [rate the explanation](https://samuelgoitomgezai.github.io/tailroom-engineering/#feedback).
 
