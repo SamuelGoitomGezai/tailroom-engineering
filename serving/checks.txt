@@ -5,3 +5,4 @@ pytest-asyncio==1.5.0
 locust==2.48.0
 PyYAML==6.0.5
 promql-parser==0.12.0
+aiohttp==3.14.5

@@ -41,6 +41,8 @@ curl -fsS localhost:8000/metrics
 
 Expected order is 19, 8, 17, 4, 3, 22, 23, 27, 30, 0. Model bytes are checked against a pinned SHA-256. A corrupt model blocks startup. Invalid inputs receive 422. Timeouts receive 504. A model error returns 503. Failed batches release their waiters. The request deadline cannot interrupt a running native thread.
 
+See the [independent arrival and drift study](AUDIT.md) for the follow-up experiments.
+
 ## Load and recovery
 
 [Recorded run](../src/service-run.json). The experiment starts three fresh processes on port 18741, warms each with four clients and uses a fixed basket for deterministic checking. Each closed-loop Locust client issues a new request only after its last response. An eight-slot queue feeds one worker, with batch cap four, 2 ms coalescing and 500 ms timeout. The unconfigured API defaults to 64 slots, 16 rows, 2 ms and 150 ms. Counts below pool the runs. Latency is the median of three per-run successful HTTP p99s, measured by the client.
@@ -61,7 +63,7 @@ Stop the standalone API before starting Compose. Run `GRAFANA_PASSWORD="$(openss
 seq 1000 | xargs -P 8 -I X curl -s -o /dev/null localhost:8000/v1/recommend -H 'Content-Type: application/json' -d '{"seen":[2,10,11]}'
 ```
 
-The dashboard displays outcomes, approximate service p99, sampled queue depth and average batch size. A one-second scrape misses short spikes. Successful service duration excludes HTTP and includes queueing. The automated checks parse the Compose and provisioning files, parse each PromQL expression and check the API metrics. Run the live checks below to test actual ingestion and all four panel queries.
+The dashboard displays outcomes, approximate service p99, sampled queue depth average batch size, input distribution changes and a persistent shift indicator. A one-second scrape misses short spikes. Successful service duration excludes HTTP and includes queueing. The automated checks parse the Compose and provisioning files, parse each PromQL expression and check the API metrics. Run the live checks below to test actual ingestion and all six panel queries.
 
 ### Reproduce the Docker verification
 
@@ -71,7 +73,7 @@ From the root of a clean checkout with Docker Compose v2, Python 3 and Bash, lea
 bash scripts/verify_stack.sh
 ```
 
-The script fetches the published model if missing, creates a random project name and temporary Grafana password, and starts an isolated stack. It checks the Prometheus configuration with promtool and verifies the served model digest. Thirteen HTTP responses must match the frozen ordered top ten. The success counter queried through Grafana must increase from one to thirteen. All four live queries must match the provisioned dashboard and return finite values. Zero sampled queue depth is valid. A zero request rate, batch size or latency fails the test. The exit trap removes this project's containers, volumes, network and locally built image. Downloaded base layers and the verified model may remain cached.
+The script fetches the published model if missing, creates a random project name and temporary Grafana password, and starts an isolated stack. It checks the Prometheus configuration with promtool and verifies the served model digest. All 512 HTTP responses must match the frozen ordered top ten. The success counter queried through Grafana must increase from one to thirteen. The remaining requests complete two drift windows and must trigger the alert. All six live queries must match the provisioned dashboard and return finite values. Zero sampled queue depth is valid. A zero request rate, batch size or latency fails the test. The exit trap removes this project's containers, volumes, network and locally built image. Downloaded base layers and the verified model may remain cached.
 
 The reference run used Ubuntu 24.04 on ARM64, Docker Engine 29.1.3 and Compose 2.40.3. This test covers the dashboard API and data source. Browser layout and sustained load are separate checks. To exercise negative cases such as a missing panel or a nonfinite result, run `python -m pytest -q serving` with the check dependencies installed.
 

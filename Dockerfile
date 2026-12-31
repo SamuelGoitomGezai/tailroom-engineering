@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY serving/requirements.txt /app/serving/
 RUN pip install --no-cache-dir -r serving/requirements.txt
-COPY serving/api.py serving/__init__.py /app/serving/
+COPY serving/drift.py serving/api.py serving/__init__.py /app/serving/
 COPY src/basket.bin /app/src/basket.bin
 USER 10001:10001
 EXPOSE 8000

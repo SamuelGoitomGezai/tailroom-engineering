@@ -5,3 +5,4 @@
 !serving/requirements.txt
 !src
 !src/basket.bin
+!serving/drift.py

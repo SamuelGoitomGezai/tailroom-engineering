@@ -31,6 +31,8 @@ def test_panel_checks_reject_incomplete_runs(monkeypatch, fault):
     def query(expr):
         if expr.startswith("tailroom_requests_total"):
             return [float(count)]
+        if expr.startswith("tailroom_input_tv"):
+            return [0.4, 0.2]
         if expr.startswith("histogram_quantile"):
             return {"empty": [], "nan": [float("nan")], "zero": [0]}.get(fault, [0.01])
         return [0] if expr == "tailroom_pending" else [1]
@@ -43,4 +45,4 @@ def test_panel_checks_reject_incomplete_runs(monkeypatch, fault):
             panels.verify()
     else:
         panels.verify()
-        assert count == 13
+        assert count == 512

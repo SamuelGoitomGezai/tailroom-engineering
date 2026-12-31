@@ -1,5 +1,6 @@
 """Standalone CUDA experiment. Run in a fresh T4 session. No training data."""
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -64,7 +65,38 @@ def rank(w, rows):
     )
 
 
-def run():
+def tail_audit(base):
+    """One T4 allocation, 24 distinct input blocks. Keep individual timings."""
+    if "T4" not in torch.cuda.get_device_name():
+        raise RuntimeError("This protocol requires a T4")
+    gpu = torch.from_numpy(np.pad(base, ((0, 1), (0, 1)))).cuda()
+    warm = cases(700, 1024, 32)
+    for _ in range(100):
+        rank(gpu, warm)
+    result = dict(
+        device=torch.cuda.get_device_name(),
+        torch=str(torch.__version__),
+        cuda=torch.version.cuda,
+        digest=DIGEST,
+        batch=32,
+        blocks=[],
+    )
+    for seed in range(701, 725):
+        rows = cases(seed, 1024, 512 * 32)
+        truth = reference(base, rows)
+        elapsed, answers = [], []
+        for batch in rows.reshape(512, 32, 4):
+            start = time.perf_counter_ns()
+            answer = rank(gpu, batch)
+            elapsed.append(time.perf_counter_ns() - start)
+            answers.append(answer)
+        np.testing.assert_array_equal(np.concatenate(answers), truth)
+        result["blocks"].append(dict(seed=seed, ns=elapsed))
+        print("Validated block", seed, flush=True)
+    print("TAIL_AUDIT", json.dumps(result, separators=(",", ":")), flush=True)
+
+
+def run(tail=False):
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required")
     raw = urllib.request.urlopen(URL, timeout=15).read()
@@ -73,6 +105,8 @@ def run():
     base = np.frombuffer(raw, "i1", offset=4096).reshape(1024, 1024) * np.frombuffer(
         raw, "<f4", 1024
     )
+    if tail:
+        return tail_audit(base)
     result = dict(
         device=torch.cuda.get_device_name(),
         torch=str(torch.__version__),
@@ -138,4 +172,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tail", action="store_true")
+    run(parser.parse_args().tail)

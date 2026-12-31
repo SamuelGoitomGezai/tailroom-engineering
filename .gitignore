@@ -8,3 +8,5 @@ my_solution.py
 local-service.json
 .env*
 .DS_Store
+local-open.json
+local-probe.json

@@ -6,6 +6,8 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from serving.drift import Monitor
+
 import numpy as np
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
@@ -61,6 +63,7 @@ class Batcher:
         self.wait, self.timeout = wait_ms / 1000, timeout_ms / 1000
         self.worker = None
         self.registry = reg = CollectorRegistry()
+        self.drift = Monitor(reg)
         self.depth = Gauge("tailroom_pending", "Requests waiting", registry=reg)
         self.count = Counter(
             "tailroom_requests", "Validated requests", ["outcome"], registry=reg
@@ -200,6 +203,7 @@ def create_app(predict=None, **settings):
 
     @app.post("/v1/recommend")
     async def recommend(query: Query):
+        app.state.service.drift.observe(query.seen)
         return {"top10": await app.state.service.submit(query.seen)}
 
     return app

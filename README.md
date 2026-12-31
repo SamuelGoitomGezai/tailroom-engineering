@@ -2,7 +2,11 @@
 
 [Try the interactive demo](https://samuelgoitomgezai.github.io/tailroom-engineering/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
 
-A recommender that returns quickly can still fail most of its callers. Here is a runnable example of how to catch that failure.
+[Case study · What counts as a successful recommendation?](docs/AUDIT.md)
+
+A fast response can hide rejected work. In a 20-second replay repeated three times, 13,626 of 14,400 scheduled recommendations were correct and on time. The original two-second pilot dropped 1,981 requests at the client. Both recordings are included.
+
+After installing the dependencies below, run `bash scripts/reproduce.sh verify` to check the archived measurements offline with a local model. Use `bash scripts/reproduce.sh replay` to launch a new, bounded local experiment.
 
 | Question | Measured result | Inspect |
 | --- | --- | --- |
@@ -29,7 +33,7 @@ The last command runs a local API and load generator three times. Compare local-
 
 ## Verify the monitoring stack
 
-With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check compares 13 ordered responses against a known top ten and verifies that [all four Grafana queries](docs/INFRA.md#reproduce-the-docker-verification) return live data. It runs locally and removes its disposable stack on exit.
+With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check compares 512 ordered responses against a known top ten and verifies that [all six Grafana queries](docs/INFRA.md#reproduce-the-docker-verification) return live data. It runs locally and removes its disposable stack on exit.
 
 ## Scope
 
