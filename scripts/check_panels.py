@@ -67,8 +67,8 @@ def verify():
     )["dashboard"]
     panels = panel_values(live)
     if (
-        len(live["panels"]) != 4
-        or set(panels) != {1, 2, 3, 4}
+        len(live["panels"]) != 6
+        or set(panels) != {1, 2, 3, 4, 5, 6}
         or panels != panel_values(recorded)
     ):
         raise ValueError("Provisioned dashboard differs from checked-in queries")
@@ -81,7 +81,11 @@ def verify():
         recommend()
         time.sleep(0.2)
     wait_for("Successful requests", lambda: query(counter) == [13.0], 15)
-    print("Verified 13 recommendations, from HTTP to the Grafana data source.")
+    # Two non-overlapping 256-request windows, all with exactly three IDs.
+    for _ in range(512 - 13):
+        recommend()
+    wait_for("Drift alarm", lambda: query("tailroom_input_alert") == [1.0], 20)
+    print("Verified 512 recommendations and a persistent input shift.")
     for key, (uid, expr) in sorted(panels.items()):
         values = query(expr)
         if (
@@ -90,6 +94,8 @@ def verify():
             or not all(math.isfinite(v) and v >= 0 for v in values)
         ):
             raise ValueError(f"Panel {key} missing or invalid: {values}")
+        if key == 5 and len(values) != 2:
+            raise ValueError("Missing drift feature")
         if key != 3 and max(values) <= 0:
             raise ValueError(f"Panel {key} failed to observe the requests")
         print(f"Panel {key} verified: {values}")

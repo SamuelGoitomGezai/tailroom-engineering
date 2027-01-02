@@ -1,0 +1,153 @@
+{
+  "reference": [
+    [
+      1096,
+      688,
+      577,
+      11422
+    ],
+    [
+      6611,
+      10433,
+      19967,
+      12880
+    ]
+  ],
+  "train": 13783,
+  "later": 5288,
+  "partial": 168,
+  "chronological": [
+    {
+      "size": 0.017595,
+      "popularity": 0.036668,
+      "alert": false
+    },
+    {
+      "size": 0.034292,
+      "popularity": 0.048392,
+      "alert": false
+    },
+    {
+      "size": 0.047452,
+      "popularity": 0.052144,
+      "alert": false
+    },
+    {
+      "size": 0.01476,
+      "popularity": 0.050048,
+      "alert": false
+    },
+    {
+      "size": 0.025373,
+      "popularity": 0.05498,
+      "alert": false
+    },
+    {
+      "size": 0.039591,
+      "popularity": 0.073766,
+      "alert": false
+    },
+    {
+      "size": 0.031827,
+      "popularity": 0.072011,
+      "alert": false
+    },
+    {
+      "size": 0.028737,
+      "popularity": 0.02354,
+      "alert": false
+    },
+    {
+      "size": 0.026767,
+      "popularity": 0.083629,
+      "alert": false
+    },
+    {
+      "size": 0.048845,
+      "popularity": 0.051945,
+      "alert": false
+    },
+    {
+      "size": 0.015337,
+      "popularity": 0.078353,
+      "alert": false
+    },
+    {
+      "size": 0.018667,
+      "popularity": 0.05729,
+      "alert": false
+    },
+    {
+      "size": 0.031827,
+      "popularity": 0.071592,
+      "alert": false
+    },
+    {
+      "size": 0.074796,
+      "popularity": 0.068999,
+      "alert": false
+    },
+    {
+      "size": 0.017595,
+      "popularity": 0.085159,
+      "alert": false
+    },
+    {
+      "size": 0.036262,
+      "popularity": 0.054947,
+      "alert": false
+    },
+    {
+      "size": 0.029314,
+      "popularity": 0.034683,
+      "alert": false
+    },
+    {
+      "size": 0.021502,
+      "popularity": 0.022225,
+      "alert": false
+    },
+    {
+      "size": 0.042681,
+      "popularity": 0.068497,
+      "alert": false
+    },
+    {
+      "size": 0.029314,
+      "popularity": 0.066326,
+      "alert": false
+    }
+  ],
+  "injection": [
+    {
+      "size": 0.10494,
+      "popularity": 0.084119,
+      "alert": false
+    },
+    {
+      "size": 0.011142,
+      "popularity": 0.061582,
+      "alert": false
+    },
+    {
+      "size": 0.920482,
+      "popularity": 0.741837,
+      "alert": false
+    },
+    {
+      "size": 0.920482,
+      "popularity": 0.741837,
+      "alert": true
+    },
+    {
+      "size": 0.10494,
+      "popularity": 0.084119,
+      "alert": false
+    },
+    {
+      "size": 0.011142,
+      "popularity": 0.061582,
+      "alert": false
+    }
+  ]
+}

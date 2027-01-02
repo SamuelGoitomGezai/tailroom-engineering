@@ -95,6 +95,50 @@
         "w": 12,
         "h": 8
       }
+    },
+    {
+      "type": "timeseries",
+      "id": 5,
+      "title": "Input shift · total variation",
+      "datasource": {
+        "uid": "tailroom",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tailroom_input_tv and on(job,instance) (time() - tailroom_last_window_seconds < 300)",
+          "legendFormat": "{{feature}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 6,
+      "title": "Input shift · persistent alert (1 = review)",
+      "datasource": {
+        "uid": "tailroom",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tailroom_input_alert and on(job,instance) (time() - tailroom_last_window_seconds < 300)",
+          "legendFormat": "alert"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
     }
   ]
 }

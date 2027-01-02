@@ -1,0 +1,124 @@
+{
+  "os": "Darwin",
+  "arch": "arm64",
+  "python": "3.12.16",
+  "model": "9838d2da7c126b45e1c1f93f283bdd958eef9238db710fee07c48b96a18a2548",
+  "max_in_flight": 128,
+  "trials": [
+    {
+      "seed": 107,
+      "phases": {
+        "steady": {
+          "planned": 400,
+          "ok": 400,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 399,
+          "launch_p99_ms": 1.459,
+          "scheduled_p99_ms": 7.534,
+          "http_p99_ms": 6.927
+        },
+        "surge": {
+          "planned": 4800,
+          "ok": 1141,
+          "rejected": 2896,
+          "dropped": 763,
+          "errors": 0,
+          "within_10ms": 789,
+          "launch_p99_ms": 20.133,
+          "scheduled_p99_ms": 56.52,
+          "http_p99_ms": 53.3
+        },
+        "recovery": {
+          "planned": 600,
+          "ok": 600,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 593,
+          "launch_p99_ms": 2.224,
+          "scheduled_p99_ms": 10.675,
+          "http_p99_ms": 9.819
+        }
+      }
+    },
+    {
+      "seed": 108,
+      "phases": {
+        "steady": {
+          "planned": 400,
+          "ok": 400,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 400,
+          "launch_p99_ms": 1.405,
+          "scheduled_p99_ms": 7.401,
+          "http_p99_ms": 6.346
+        },
+        "surge": {
+          "planned": 4800,
+          "ok": 1597,
+          "rejected": 2844,
+          "dropped": 359,
+          "errors": 0,
+          "within_10ms": 1294,
+          "launch_p99_ms": 8.551,
+          "scheduled_p99_ms": 34.399,
+          "http_p99_ms": 34.256
+        },
+        "recovery": {
+          "planned": 600,
+          "ok": 600,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 600,
+          "launch_p99_ms": 1.16,
+          "scheduled_p99_ms": 5.37,
+          "http_p99_ms": 4.201
+        }
+      }
+    },
+    {
+      "seed": 109,
+      "phases": {
+        "steady": {
+          "planned": 400,
+          "ok": 400,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 400,
+          "launch_p99_ms": 1.311,
+          "scheduled_p99_ms": 7.529,
+          "http_p99_ms": 6.539
+        },
+        "surge": {
+          "planned": 4800,
+          "ok": 1048,
+          "rejected": 2893,
+          "dropped": 859,
+          "errors": 0,
+          "within_10ms": 644,
+          "launch_p99_ms": 21.759,
+          "scheduled_p99_ms": 59.191,
+          "http_p99_ms": 55.182
+        },
+        "recovery": {
+          "planned": 600,
+          "ok": 600,
+          "rejected": 0,
+          "dropped": 0,
+          "errors": 0,
+          "within_10ms": 600,
+          "launch_p99_ms": 1.339,
+          "scheduled_p99_ms": 6.919,
+          "http_p99_ms": 5.776
+        }
+      }
+    }
+  ],
+  "surge_seconds": 2
+}
