@@ -59,4 +59,4 @@ python -m serving.network_report "$RUN_DIRECTORY"
 python -m scripts.network_view "$RUN_DIRECTORY" > local-network.html
 ```
 
-One host runs both endpoints and the background flows. Runs share a kernel and vary in scheduling, connection state and packet loss. Three repeats per queue provide a check on consistency. They cannot establish a production service level, real-user impact or the best queue discipline. The next discriminator is a separate load generator with per-flow TCP retransmission counters and randomised run order.
+One host runs both endpoints and the background flows. Runs share a kernel and vary in scheduling, connection state and packet loss. Three repeats per queue provide a check on consistency. They cannot establish a production service level, real-user impact or the best queue discipline. The [follow-up with two virtual machines](TCP.md) measures per-connection retransmissions and tests where to place the queue. Run order remains a limitation.

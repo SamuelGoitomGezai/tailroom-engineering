@@ -14,6 +14,10 @@ After installing the dependencies below, run `bash scripts/reproduce.sh verify` 
 | Is neural retrieval worth it here? | EASE hit 750 of 3,129 hidden items. Extended two-tower hit 554 at median, with 87% less weight memory. | [Training](scripts/challengers.py) · [Results](src/challengers.json) |
 | Are GPU recommendations correct? | 55,296 lists including replays matched CPU top ten in two T4 sessions. | [CUDA](scripts/full_rank.py) · [Results](src/full-rank.json) |
 
+### Trace a slow recommendation
+
+The [two-VM TCP experiment](docs/TCP.md) pairs every response with counters from both ends of its connection. [Compare queue placement](scripts/tcp_report.py) or run `python -m scripts.tcp_report` on the archived data. To explore the earlier RRUL trial locally, run `python -m scripts.network_view > local-network.html` and open the file.
+
 ## Run the API experiment
 
 Use Python 3.12. The only model download is the 1 MiB EASE artifact served by the demo. Its digest is verified before use.
