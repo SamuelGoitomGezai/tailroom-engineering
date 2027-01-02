@@ -2,7 +2,7 @@
 
 [Try the interactive demo](https://samuelgoitomgezai.github.io/tailroom-engineering/#experiments) · [Architecture and reproduction guide](docs/INFRA.md) · [Exercises](docs/INTERVIEW.md)
 
-[Case study · What counts as a successful recommendation?](docs/AUDIT.md)
+[Case study · What counts as a successful recommendation?](docs/AUDIT.md) · [Network experiment · Can a faster median hide more missed deadlines?](docs/NETWORK.md)
 
 A fast response can hide rejected work. In a 20-second replay repeated three times, 13,626 of 14,400 scheduled recommendations were correct and on time. The original two-second pilot dropped 1,981 requests at the client. Both recordings are included.
 
@@ -13,6 +13,10 @@ After installing the dependencies below, run `bash scripts/reproduce.sh verify` 
 | Does it recover from overload? | 10,234 of 17,280 surge requests rejected, then 3,000 of 3,000 served | [Locust](serving/load.py) · [Results](src/service-run.json) |
 | Is neural retrieval worth it here? | EASE hit 750 of 3,129 hidden items. Extended two-tower hit 554 at median, with 87% less weight memory. | [Training](scripts/challengers.py) · [Results](src/challengers.json) |
 | Are GPU recommendations correct? | 55,296 lists including replays matched CPU top ten in two T4 sessions. | [CUDA](scripts/full_rank.py) · [Results](src/full-rank.json) |
+
+### Trace a slow recommendation
+
+The [two-VM TCP experiment](docs/TCP.md) pairs every response with counters from both ends of its connection. [Compare queue placement](scripts/tcp_report.py) or run `python -m scripts.tcp_report` on the archived data. To explore the earlier RRUL trial locally, run `python -m scripts.network_view > local-network.html` and open the file.
 
 ## Run the API experiment
 
@@ -37,7 +41,7 @@ With Docker Compose v2 installed, run `bash scripts/verify_stack.sh`. The check 
 
 ## Scope
 
-This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP test runs locally. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
+This standalone example includes the serving worker, experiments, tests and recordings. Browser code and feedback storage are separate. The HTTP tests run on loopback or an isolated virtual link. GPU measurements time preformed batches. The two throughput figures answer different questions. The 8,192-item matrix is synthetic.
 
 **Can you reproduce it?** Open an issue with your revision, OS, Python version, commands and aggregate counts. Remove identifiers, files, traces and credentials. If you only have a minute, [try Code traffic at 0.05 and 0.10 ms](https://samuelgoitomgezai.github.io/tailroom-engineering/#decision) and [rate the explanation](https://samuelgoitomgezai.github.io/tailroom-engineering/#feedback).
 

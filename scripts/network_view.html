@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tailroom · Network and inference</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f5f1;
+      color: #152d2c;
+      font: 16px/1.55 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 28px clamp(16px, 4vw, 42px) 56px;
+    }
+    header,
+    .row,
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid #c4d1ca;
+      padding-bottom: 17px;
+    }
+    small,
+    th,
+    label,
+    .legend {
+      font:
+        600 12px/1.55 ui-monospace,
+        monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .brand {
+      font-size: 20px;
+      letter-spacing: -0.05em;
+    }
+    .brand b {
+      display: inline-block;
+      width: 19px;
+      height: 18px;
+      background: linear-gradient(
+        to right,
+        #008573 18%,
+        transparent 18% 32%,
+        #008573 32% 55%,
+        transparent 55% 70%,
+        #008573 70%
+      );
+      clip-path: polygon(0 0, 100% 40%, 100% 100%, 0 100%);
+      margin-right: 7px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      text-wrap: balance;
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.055em;
+      margin: 34px 0 15px;
+      max-width: 810px;
+    }
+    p {
+      max-width: 770px;
+      color: #405751;
+    }
+    h2 {
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+    select {
+      font: 500 15px system-ui;
+      color: inherit;
+      padding: 9px 13px;
+      border: 1px solid #93aaa0;
+      border-radius: 6px;
+      background: white;
+      max-width: 100%;
+    }
+    .controls {
+      margin: 26px 0 14px;
+      justify-content: start;
+    }
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .panel {
+      border: 1px solid #ced9d3;
+      background: white;
+      border-radius: 14px;
+      padding: clamp(14px, 3vw, 26px);
+      margin: 16px 0 24px;
+    }
+    .numbers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    strong {
+      font-size: clamp(25px, 3.7vw, 42px);
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.045em;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend {
+      justify-content: start;
+      margin: 4px 0 6px;
+      letter-spacing: 0;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      text-align: right;
+      padding: 11px 8px;
+      border-bottom: 1px solid #dfebe4;
+      white-space: nowrap;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    th {
+      color: #50625b;
+    }
+    .scroll {
+      overflow: auto;
+      margin: 7px 0 12px;
+    }
+    tr.active {
+      background: #e7f6ef;
+    }
+    details {
+      margin-top: 18px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details p {
+      margin: 12px 0;
+    }
+    .note {
+      font-size: 14px;
+    }
+    .teal {
+      color: #007566;
+    }
+    .rust {
+      color: #ad491f;
+    }
+    @media (max-width: 620px) {
+      .numbers {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .numbers div:first-child {
+        grid-column: span 2;
+      }
+      small,
+      th,
+      .legend {
+        font-size: 11px;
+      }
+      td {
+        font-size: 14px;
+      }
+      header {
+        gap: 4px;
+      }
+      header small {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span class="brand"><b></b>Tailroom</span
+      ><small>Measured on CPU &nbsp; / &nbsp; Local lab</small>
+    </header>
+    <h1>Did the recommendation arrive in time?</h1>
+    <p>
+      Each basket takes two paths across the same virtual link. One request ranks 1,024 products
+      with EASE. The other returns a fixed list. Try a tighter deadline or compare the two network
+      queues.
+    </p>
+    <div class="controls row">
+      <label
+        >Experiment<select id="pick">
+          <option value="80">80 packets · RRUL</option>
+          <option value="20">20 packets · RRUL</option>
+          <option value="-80">80 packets · idle</option>
+          <option value="-20">20 packets · idle</option>
+        </select></label
+      >
+      <label
+        >Deadline<select id="budget">
+          <option>50 ms</option>
+          <option selected>100 ms</option>
+          <option>250 ms</option>
+        </select></label
+      >
+      <label
+        >Chart statistic<select id="stat">
+          <option value="95">95th percentile</option>
+          <option value="50">Median</option>
+        </select></label
+      >
+    </div>
+    <section class="panel">
+      <div class="numbers" aria-live="polite">
+        <div><small>Correct by deadline</small><strong id="good" class="teal"></strong></div>
+        <div><small>Response p95</small><strong id="total"></strong></div>
+        <div><small>Server wait p95</small><strong id="queue"></strong></div>
+      </div>
+      <div class="legend">
+        <span class="teal">━ Recommendation</span><span class="rust">┄ Fixed response</span>
+      </div>
+      <svg role="img" aria-label="Latency by second in milliseconds" id="plot"></svg>
+      <p class="note" id="caption"></p>
+    </section>
+    <h2>Same deadline, different queues</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Network</th>
+            <th>In time</th>
+            <th>Median</th>
+            <th>p95</th>
+            <th>p99</th>
+            <th>Control p95</th>
+            <th>Worker p95</th>
+          </tr>
+        </thead>
+        <tbody id="grid"></tbody>
+      </table>
+    </div>
+    <p class="note">
+      All times in ms. The comparison uses the middle 15 seconds of each run. The queue setting
+      limits packets in each direction. The application queue stays fixed.
+    </p>
+    <details open>
+      <summary>Does the result repeat?</summary>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>In time</th>
+              <th>Late</th>
+              <th>Failed</th>
+              <th>p95 (ms)</th>
+              <th>Up / down (Mbit/s)</th>
+            </tr>
+          </thead>
+          <tbody id="runs"></tbody>
+        </table>
+      </div>
+    </details>
+    <details>
+      <summary>How to interpret the numbers</summary>
+      <p>
+        Each run contributes 500 scheduled pairs at 20 pairs per second. The middle 15 seconds
+        contain either four uploads and four downloads with Flent RRUL, or no background load. The
+        virtual link has a nominal rate of 20 Mbit/s and a fixed 5 ms delay each way.
+      </p>
+      <p>
+        Only a correct ordered top ten delivered by the deadline counts. Slow responses, bad
+        rankings, timeouts and errors stay in the denominator. Latency percentiles cover correct
+        responses only. The client clock includes launch delay, connection setup or reuse, HTTP,
+        model execution and response validation.
+      </p>
+      <p>
+        Wait includes batch formation. Worker time includes thread dispatch and scoring. Neither
+        captures all server time. The fixed response skips monitoring and inference, uses another
+        connection pool and can be smaller. Subtracting its p95 would not isolate model or network
+        time.
+      </p>
+      <p>
+        Traffic uses seeded baskets and one Linux VM. This experiment measures responsiveness under
+        contention. It cannot establish real-user performance, model relevance or a production queue
+        setting.
+      </p>
+    </details>
+  </main>
+  <script>
+    const data = __RECORDS__,
+      $ = (id) => document.getElementById(id);
+    const key = (r) => (r.mode === "idle" ? -r.limit : r.limit);
+    const ok = (r) => r.status === "200",
+      hit = (r) => ok(r) && r.ms <= parseInt($("budget").value);
+    const subset = (list, route = "model", from = 5, to = 20) =>
+      list.flatMap((r) => r.pairs.slice(from * 20, to * 20).map((p) => p[route]));
+    function q(rows, percent, field = "ms") {
+      const v = rows
+        .filter(ok)
+        .map((r) => r[field])
+        .sort((a, b) => a - b);
+      if (!v.length) return null;
+      const n = v.length;
+      return percent === 50
+        ? (v[Math.floor((n - 1) / 2)] + v[Math.floor(n / 2)]) / 2
+        : v[Math.ceil((n * percent) / 100) - 1];
+    }
+    const fmt = (v, d = 1) => (v == null ? "—" : v.toFixed(d));
+    const rate = (a) => ((100 * a.filter(hit).length) / a.length).toFixed(1) + "%";
+    function row(parent, cells, active) {
+      const tr = $(parent).insertRow();
+      if (active) tr.className = "active";
+      cells.forEach((x) => (tr.insertCell().textContent = x));
+    }
+    function draw() {
+      const k = Number($("pick").value),
+        group = data.filter((r) => key(r) === k),
+        m = subset(group);
+      $("good").textContent = rate(m);
+      $("total").textContent = fmt(q(m, 95)) + " ms";
+      $("queue").textContent = fmt(q(m, 95, "wait"), 2) + " ms";
+      $("caption").textContent =
+        m.filter(hit).length +
+        " of " +
+        m.length +
+        " recommendations met the deadline in the middle 15 seconds. The dotted line marks the deadline. Each point covers one second across " +
+        group.length +
+        (group.length === 1 ? " run." : " runs.");
+      $("grid").replaceChildren();
+      for (const lim of [80, 20, -80, -20]) {
+        const g = data.filter((r) => key(r) === lim),
+          a = subset(g);
+        row(
+          "grid",
+          [
+            (lim < 0 ? "Idle · " : "RRUL · ") + Math.abs(lim),
+            rate(a),
+            fmt(q(a, 50)),
+            fmt(q(a, 95)),
+            fmt(q(a, 99)),
+            fmt(q(subset(g, "control"), 95)),
+            fmt(q(a, 95, "worker"), 2),
+          ],
+          k === lim,
+        );
+      }
+      $("runs").replaceChildren();
+      group.forEach((r) => {
+        const a = subset([r]),
+          b = r.background.mbit_s;
+        row("runs", [
+          data.indexOf(r) + 1,
+          a.filter(hit).length + " / " + a.length,
+          a.filter((x) => ok(x) && !hit(x)).length,
+          a.filter((x) => !ok(x)).length,
+          fmt(q(a, 95)),
+          b ? b.upload.toFixed(2) + " / " + b.download.toFixed(2) : "—",
+        ]);
+      });
+      const p = +$("stat").value;
+      const series = ["model", "control"].map((name) =>
+        Array.from({ length: 25 }, (_, i) => q(subset(group, name, i, i + 1), p)),
+      );
+      const svg = $("plot"),
+        w = Math.max(265, svg.clientWidth),
+        h = 210,
+        axis = 39,
+        span = w - axis - 10;
+      svg.setAttribute("viewBox", "0 0 " + w + " " + (h + 32));
+      const target = parseInt($("budget").value),
+        peak = Math.max(...series.flat(), target),
+        step = Math.max(10, Math.ceil(peak / 40) * 10);
+      const X = (i) => axis + (span * i) / 25,
+        Y = (v) => h - ((h - 34) * v) / (4 * step);
+      const txt = (x, y, s, a = "middle") =>
+        '<text font-family="system-ui" font-size="11" fill="#4b625c" text-anchor="' +
+        a +
+        '" x="' +
+        x +
+        '" y="' +
+        y +
+        '">' +
+        s +
+        "</text>";
+      let html =
+        '<rect fill="#eef3ec" x="' +
+        X(5) +
+        '" y="5" width="' +
+        (X(20) - X(5)) +
+        '" height="' +
+        (h - 5) +
+        '"/>' +
+        txt(X(12.5), 20, k > 0 ? "RRUL active" : "No cross traffic") +
+        txt(2, 20, "ms", "start");
+      for (let i = 0; i <= 4; i++) {
+        const y = Y(i * step);
+        html +=
+          txt(axis - 7, y + 4, i * step, "end") +
+          '<path stroke="#d6dfda" d="M' +
+          axis +
+          " " +
+          y +
+          "h" +
+          span +
+          '"/>';
+      }
+      for (let t = 0; t <= 25; t += 5) html += txt(X(t), h + 19, t + "s");
+      html +=
+        '<line stroke="#526277" stroke-dasharray="2 4" x1="' +
+        X(0) +
+        '" x2="' +
+        X(25) +
+        '" y1="' +
+        Y(target) +
+        '" y2="' +
+        Y(target) +
+        '"/>';
+      svg.setAttribute(
+        "aria-label",
+        "Latency by second. Dotted deadline at " + target + " milliseconds.",
+      );
+      series.forEach((a, i) => {
+        let d = "";
+        a.forEach((v, j) => {
+          if (v != null) d += (j === 0 || a[j - 1] == null ? "M" : "L") + X(j + 0.5) + " " + Y(v);
+        });
+        html +=
+          '<path fill="none" stroke="' +
+          (i ? "#b55627" : "#007566") +
+          '" stroke-width="2.4" stroke-dasharray="' +
+          (i ? "5 4" : "none") +
+          '" d="' +
+          d +
+          '"/>';
+        a.forEach((v, j) => {
+          if (v != null)
+            html +=
+              '<circle cx="' +
+              X(j + 0.5) +
+              '" cy="' +
+              Y(v) +
+              '" r="3" fill="' +
+              (i ? "#b55627" : "#007566") +
+              '"><title>' +
+              j +
+              "–" +
+              (j + 1) +
+              " s · " +
+              (i ? "Control" : "EASE") +
+              " · " +
+              fmt(v, 2) +
+              " ms</title></circle>";
+        });
+      });
+      svg.innerHTML = html;
+    }
+    document.querySelectorAll("select").forEach((e) => (e.onchange = draw));
+    window.addEventListener("resize", draw);
+    draw();
+  </script>
+</html>

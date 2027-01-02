@@ -6,19 +6,19 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from serving.drift import Monitor
-
 import numpy as np
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from prometheus_client import (
+    CONTENT_TYPE_LATEST,
     CollectorRegistry,
     Counter,
     Gauge,
     Histogram,
     generate_latest,
-    CONTENT_TYPE_LATEST,
 )
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
+
+from serving.drift import Monitor
 
 N = 1024
 MODEL = "9838d2da7c126b45e1c1f93f283bdd958eef9238db710fee07c48b96a18a2548"
@@ -84,7 +84,7 @@ class Batcher:
     def ready(self):
         return self.worker is not None and not self.worker.done()
 
-    async def submit(self, row):
+    async def submit(self, row, *, timings=None):
         loop = asyncio.get_running_loop()
         start = loop.time()
         future = loop.create_future()
@@ -93,7 +93,7 @@ class Batcher:
             if not self.ready():
                 raise HTTPException(503, "Worker unavailable")
             try:
-                self.queue.put_nowait((row, future))
+                self.queue.put_nowait((row, future, start, timings))
             except asyncio.QueueFull:
                 outcome = "overload"
                 raise HTTPException(429, "Queue full", headers={"Retry-After": "1"})
@@ -133,22 +133,29 @@ class Batcher:
                     else:
                         break
                 self.depth.set(self.queue.qsize())
-                active = [(row, f) for row, f in group if not f.done()]
+                active = [item for item in group if not item[1].done()]
                 if active:
                     self.sizes.observe(len(active))
+                    dispatched = loop.time()
                     try:
                         outputs = await asyncio.to_thread(
-                            self.predict, [r for r, _ in active]
+                            self.predict, [item[0] for item in active]
                         )
                         if len(outputs) != len(active):
                             raise ValueError("Batch size mismatch")
-                    except Exception:
+                    except Exception:  # noqa: BLE001 - isolate predictor failures per batch
                         outputs = [None] * len(active)
-                    for (_, future), result in zip(active, outputs):
+                    completed = loop.time()
+                    for (_, future, queued, timings), result in zip(active, outputs):
+                        if timings is not None:
+                            timings.update(
+                                wait_ms=(dispatched - queued) * 1000,
+                                worker_ms=(completed - dispatched) * 1000,
+                            )
                         if not future.done():
                             future.set_result(result)
             finally:
-                for _, future in group:
+                for _, future, _, _ in group:
                     if not future.done():
                         future.set_result(None)
                     self.queue.task_done()
@@ -158,14 +165,14 @@ class Batcher:
         worker.cancel()
         await asyncio.gather(worker, return_exceptions=True)
         while not self.queue.empty():
-            _, future = self.queue.get_nowait()
+            _, future, _, _ = self.queue.get_nowait()
             if not future.done():
                 future.set_result(None)
             self.queue.task_done()
         self.depth.set(0)
 
 
-def create_app(predict=None, **settings):
+def create_app(predict=None, *, lab=False, **settings):
     @asynccontextmanager
     async def lifespan(app):
         fn = predict
@@ -202,9 +209,22 @@ def create_app(predict=None, **settings):
         )
 
     @app.post("/v1/recommend")
-    async def recommend(query: Query):
+    async def recommend(query: Query, response: Response):
         app.state.service.drift.observe(query.seen)
-        return {"top10": await app.state.service.submit(query.seen)}
+        timings = {} if lab else None
+        answer = await app.state.service.submit(query.seen, timings=timings)
+        if lab:
+            response.headers["Server-Timing"] = (
+                f"wait;dur={timings['wait_ms']:.6f}, worker;dur={timings['worker_ms']:.6f}"
+            )
+        return {"top10": answer}
+
+    if lab:
+
+        @app.post("/lab/control")
+        async def control(query: Query):
+            # Same input validation and output shape, no drift monitor or model.
+            return {"top10": [19, 8, 17, 4, 3, 22, 23, 27, 30, 0]}
 
     return app
 

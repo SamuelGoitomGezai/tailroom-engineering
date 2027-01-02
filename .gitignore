@@ -10,3 +10,7 @@ local-service.json
 .DS_Store
 local-open.json
 local-probe.json
+
+/local-network-*/
+/local-network.html
+/local-tcp/
